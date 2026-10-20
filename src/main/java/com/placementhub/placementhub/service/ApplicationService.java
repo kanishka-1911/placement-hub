@@ -1,7 +1,7 @@
 package com.placementhub.placementhub.service;
+import com.placementhub.placementhub.exception.BusinessException;
 
 import com.placementhub.placementhub.dto.ApplicationResponse;
-
 import com.placementhub.placementhub.entity.Application;
 import com.placementhub.placementhub.entity.Job;
 import com.placementhub.placementhub.entity.StudentProfile;
@@ -65,15 +65,16 @@ public class ApplicationService {
                         student.getId(),
                         jobId)) {
 
-            throw new RuntimeException(
-                    "You have already applied for this job");
+        	throw new BusinessException(
+        		    "You have already applied for this job"
+        		);
         }
 
         // 2. Check application deadline
         if (LocalDate.now()
                 .isAfter(job.getApplicationDeadline())) {
 
-            throw new RuntimeException(
+            throw new BusinessException(
                     "Application deadline has passed");
         }
 
@@ -85,7 +86,7 @@ public class ApplicationService {
 
         if (!eligibility.isEligible()) {
 
-            throw new RuntimeException(
+            throw new BusinessException(
                     "You are not eligible for this job: "
                     + String.join(
                             "; ",
@@ -121,7 +122,7 @@ public class ApplicationService {
         StudentProfile student =
                 studentProfileRepository.findByUser(user)
                         .orElseThrow(() ->
-                                new RuntimeException(
+                                new BusinessException(
                                         "Student profile not found"));
 
         return applicationRepository
@@ -150,7 +151,7 @@ public class ApplicationService {
 
         Job job = jobRepository.findById(jobId)
                 .orElseThrow(() ->
-                        new RuntimeException("Job not found"));
+                        new BusinessException("Job not found"));
 
         return applicationRepository
                 .findByJobId(jobId)
@@ -185,7 +186,7 @@ public class ApplicationService {
         Application application =
                 applicationRepository.findById(applicationId)
                         .orElseThrow(() ->
-                                new RuntimeException(
+                                new BusinessException(
                                         "Application not found"));
 
         if (!status.equals("APPLIED") &&
@@ -193,7 +194,7 @@ public class ApplicationService {
                 !status.equals("SELECTED") &&
                 !status.equals("REJECTED")) {
 
-            throw new RuntimeException(
+            throw new BusinessException(
                     "Invalid application status");
         }
 

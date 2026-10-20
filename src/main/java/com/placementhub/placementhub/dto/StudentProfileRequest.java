@@ -1,12 +1,31 @@
 package com.placementhub.placementhub.dto;
 import java.util.Set;
+import jakarta.validation.constraints.*;
+
 public class StudentProfileRequest {
+
+    @NotBlank(message = "Full name is required")
     private String fullName;
+
+    @NotBlank(message = "Register number is required")
     private String registerNumber;
+
+    @NotBlank(message = "Department is required")
     private String department;
+
+    @NotNull(message = "CGPA is required")
+    @DecimalMin(value = "0.0", message = "CGPA cannot be negative")
+    @DecimalMax(value = "10.0", message = "CGPA cannot exceed 10")
     private Double cgpa;
+
+    @NotNull(message = "Graduation year is required")
+    @Min(value = 2020, message = "Graduation year is invalid")
     private Integer graduationYear;
+
+    @NotNull(message = "Active backlogs is required")
+    @Min(value = 0, message = "Backlogs cannot be negative")
     private Integer activeBacklogs;
+    
     private Set<String> skills;
     public String getFullName() {
         return fullName;

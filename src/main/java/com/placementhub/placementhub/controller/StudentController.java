@@ -1,5 +1,6 @@
 package com.placementhub.placementhub.controller;
 
+import jakarta.validation.Valid;
 import com.placementhub.placementhub.dto.StudentProfileRequest;
 import com.placementhub.placementhub.dto.StudentProfileResponse;
 import com.placementhub.placementhub.service.StudentService;
@@ -20,7 +21,7 @@ public class StudentController {
 
     @PostMapping("/profile")
     public ResponseEntity<StudentProfileResponse> createProfile(
-            @RequestBody StudentProfileRequest request,
+            @Valid @RequestBody StudentProfileRequest request,
             Authentication authentication) {
 
         String email = authentication.getName();
@@ -46,7 +47,7 @@ public class StudentController {
 
     @PutMapping("/profile")
     public ResponseEntity<StudentProfileResponse> updateProfile(
-            @RequestBody StudentProfileRequest request,
+           @Valid @RequestBody StudentProfileRequest request,
             Authentication authentication) {
 
         String email = authentication.getName();
