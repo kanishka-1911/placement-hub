@@ -8,13 +8,13 @@ import com.placementhub.placementhub.entity.User;
 import com.placementhub.placementhub.repository.JobRepository;
 import com.placementhub.placementhub.repository.StudentProfileRepository;
 import com.placementhub.placementhub.repository.UserRepository;
-
 import org.springframework.stereotype.Service;
-
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
 import java.util.stream.Collectors;
+import java.util.Collections;
+import java.util.Objects;
 
 @Service
 public class EligibilityService {
@@ -33,240 +33,128 @@ public class EligibilityService {
         this.userRepository = userRepository;
     }
 
-    public EligibilityResponse checkEligibility(
-            String email,
-            Long jobId) {
+public EligibilityResponse checkEligibility(
+        String email, Long jobId) {
 
-        User user = userRepository.findByEmail(email)
-                .orElseThrow(() ->
-                        new RuntimeException("User not found"));
+    User user = userRepository.findByEmail(email)
+            .orElseThrow(() ->
+                    new RuntimeException("User not found"));
 
-        StudentProfile student = studentProfileRepository
-                .findByUser(user)
-                .orElseThrow(() ->
-                        new RuntimeException("Student profile not found"));
+    StudentProfile student = studentProfileRepository
+            .findByUser(user)
+            .orElseThrow(() ->
+                    new RuntimeException("Student profile not found"));
 
-        Job job = jobRepository.findById(jobId)
-                .orElseThrow(() ->
-                        new RuntimeException("Job not found"));
+    Job job = jobRepository.findById(jobId)
+            .orElseThrow(() ->
+                    new RuntimeException("Job not found"));
 
-        List<String> reasons = new ArrayList<>();
+    List<String> reasons = getEligibilityReasons(student, job);
 
-        // 1. CGPA check
-        if (student.getCgpa() == null ||
-                student.getCgpa() < job.getMinimumCgpa()) {
+    return new EligibilityResponse(
+            job.getId(),
+            job.getTitle(),
+            reasons.isEmpty(),
+            reasons
+    );
+}
 
-            reasons.add(
-                    "CGPA requirement: " +
-                    job.getMinimumCgpa() +
-                    " → You have " +
-                    student.getCgpa()
-            );
-        }
 
-        // 2. Backlog check
-        if (student.getActiveBacklogs() == null ||
-                student.getActiveBacklogs() > job.getMaximumBacklogs()) {
+public List<JobEligibilityResponse> getAllJobEligibility(
+        String email) {
 
-            reasons.add(
-                    "Maximum backlogs allowed: " +
-                    job.getMaximumBacklogs() +
-                    " → You have " +
-                    student.getActiveBacklogs()
-            );
-        }
+    User user = userRepository.findByEmail(email)
+            .orElseThrow(() ->
+                    new RuntimeException("User not found"));
 
-        // 3. Graduation year check
-        if (student.getGraduationYear() == null ||
-                !student.getGraduationYear()
-                        .equals(job.getEligibleGraduationYear())) {
+    StudentProfile student = studentProfileRepository
+            .findByUser(user)
+            .orElseThrow(() ->
+                    new RuntimeException("Student profile not found"));
 
-            reasons.add(
-                    "Graduation year required: " +
-                    job.getEligibleGraduationYear() +
-                    " → You graduate in " +
-                    student.getGraduationYear()
-            );
-        }
+    return jobRepository.findAll()
+            .stream()
+            .map(job -> {
+                List<String> reasons =
+                        getEligibilityReasons(student, job);
 
-        // 4. Department check
-        Set<String> allowedDepartments =
-                job.getAllowedDepartments();
+                return new JobEligibilityResponse(
+                        job.getId(),
+                        job.getTitle(),
+                        job.getCompany().getName(),
+                        reasons.isEmpty(),
+                        reasons
+                );
+            })
+            .toList();
+}
 
-        boolean departmentEligible =
-                allowedDepartments != null &&
-                allowedDepartments.stream()
-                        .anyMatch(department ->
-                                department.equalsIgnoreCase(
-                                        student.getDepartment()));
+private List<String> getEligibilityReasons(
+        StudentProfile profile, Job job) {
 
-        if (!departmentEligible) {
+    List<String> reasons = new ArrayList<>();
 
-            reasons.add(
-                    "Department not eligible: " +
-                    student.getDepartment()
-            );
-        }
-
-        // 5. Skills check
-        Set<String> studentSkills =
-                student.getSkills() == null
-                        ? Set.of()
-                        : student.getSkills();
-
-        Set<String> normalizedStudentSkills =
-                studentSkills.stream()
-                        .map(String::toLowerCase)
-                        .collect(Collectors.toSet());
-
-        Set<String> requiredSkills =
-                job.getRequiredSkills() == null
-                        ? Set.of()
-                        : job.getRequiredSkills();
-
-        List<String> missingSkills =
-                requiredSkills.stream()
-                        .filter(skill ->
-                                !normalizedStudentSkills.contains(
-                                        skill.toLowerCase()))
-                        .collect(Collectors.toList());
-
-        if (!missingSkills.isEmpty()) {
-
-            reasons.add(
-                    "Missing required skills: " +
-                    String.join(", ", missingSkills)
-            );
-        }
-
-        boolean eligible = reasons.isEmpty();
-
-        return new EligibilityResponse(
-                job.getId(),
-                job.getTitle(),
-                eligible,
-                reasons
-        );
+    // 1. Check CGPA
+    if (profile.getCgpa() == null
+            || profile.getCgpa() < job.getMinimumCgpa()) {
+        reasons.add("CGPA is below the required minimum");
     }
-    public List<JobEligibilityResponse> getAllJobEligibility(
-            String email) {
 
-        User user = userRepository.findByEmail(email)
-                .orElseThrow(() ->
-                        new RuntimeException("User not found"));
-
-        StudentProfile student = studentProfileRepository
-                .findByUser(user)
-                .orElseThrow(() ->
-                        new RuntimeException("Student profile not found"));
-
-        List<Job> jobs = jobRepository.findAll();
-
-        List<JobEligibilityResponse> results = new ArrayList<>();
-
-        for (Job job : jobs) {
-
-            List<String> reasons = new ArrayList<>();
-
-            // CGPA
-            if (student.getCgpa() == null ||
-                    student.getCgpa() < job.getMinimumCgpa()) {
-
-                reasons.add(
-                        "Minimum CGPA required: " +
-                        job.getMinimumCgpa() +
-                        " → You have " +
-                        student.getCgpa()
-                );
-            }
-
-            // Backlogs
-            if (student.getActiveBacklogs() == null ||
-                    student.getActiveBacklogs() >
-                            job.getMaximumBacklogs()) {
-
-                reasons.add(
-                        "Maximum backlogs allowed: " +
-                        job.getMaximumBacklogs() +
-                        " → You have " +
-                        student.getActiveBacklogs()
-                );
-            }
-
-            // Graduation year
-            if (student.getGraduationYear() == null ||
-                    !student.getGraduationYear()
-                            .equals(job.getEligibleGraduationYear())) {
-
-                reasons.add(
-                        "Graduation year required: " +
-                        job.getEligibleGraduationYear() +
-                        " → You graduate in " +
-                        student.getGraduationYear()
-                );
-            }
-
-            // Department
-            boolean departmentEligible =
-                    job.getAllowedDepartments() != null &&
-                    job.getAllowedDepartments()
-                            .stream()
-                            .anyMatch(department ->
-                                    department.equalsIgnoreCase(
-                                            student.getDepartment()));
-
-            if (!departmentEligible) {
-
-                reasons.add(
-                        "Department not eligible: " +
-                        student.getDepartment()
-                );
-            }
-
-            // Skills
-            Set<String> studentSkills =
-                    student.getSkills() == null
-                            ? Set.of()
-                            : student.getSkills();
-
-            Set<String> normalizedStudentSkills =
-                    studentSkills.stream()
-                            .map(String::toLowerCase)
-                            .collect(Collectors.toSet());
-
-            Set<String> requiredSkills =
-                    job.getRequiredSkills() == null
-                            ? Set.of()
-                            : job.getRequiredSkills();
-
-            List<String> missingSkills =
-                    requiredSkills.stream()
-                            .filter(skill ->
-                                    !normalizedStudentSkills.contains(
-                                            skill.toLowerCase()))
-                            .collect(Collectors.toList());
-
-            if (!missingSkills.isEmpty()) {
-
-                reasons.add(
-                        "Missing required skills: " +
-                        String.join(", ", missingSkills)
-                );
-            }
-
-            boolean eligible = reasons.isEmpty();
-
-            results.add(
-                    new JobEligibilityResponse(
-                            job.getId(),
-                            job.getTitle(),
-                            job.getCompany().getName(),
-                            eligible,
-                            reasons
-                    )
-            );
-        }
-
-        return results;
+    // 2. Check active backlogs
+    if (profile.getActiveBacklogs() == null
+            || profile.getActiveBacklogs() > job.getMaximumBacklogs()) {
+        reasons.add("Active backlogs exceed the allowed maximum");
     }
+
+    // 3. Check graduation year
+    if (profile.getGraduationYear() == null
+            || !profile.getGraduationYear()
+                    .equals(job.getEligibleGraduationYear())) {
+        reasons.add("Graduation year does not match");
+    }
+
+    // 4. Check department
+    boolean departmentAllowed =
+            job.getAllowedDepartments() != null
+            && profile.getDepartment() != null
+            && job.getAllowedDepartments().stream()
+                    .filter(Objects::nonNull)
+                    .anyMatch(department ->
+                            department.equalsIgnoreCase(
+                                    profile.getDepartment()));
+
+    if (!departmentAllowed) {
+        reasons.add("Department is not eligible");
+    }
+
+    // 5. Check required skills
+    Set<String> studentSkills = profile.getSkills() == null
+            ? Collections.emptySet()
+            : profile.getSkills();
+
+    Set<String> requiredSkills = job.getRequiredSkills() == null
+            ? Collections.emptySet()
+            : job.getRequiredSkills();
+
+    Set<String> normalizedStudentSkills = studentSkills.stream()
+            .filter(Objects::nonNull)
+            .map(String::trim)
+            .map(String::toLowerCase)
+            .collect(Collectors.toSet());
+
+    Set<String> missingSkills = requiredSkills.stream()
+            .filter(Objects::nonNull)
+            .filter(skill ->
+                    !normalizedStudentSkills.contains(
+                            skill.trim().toLowerCase()))
+            .collect(Collectors.toSet());
+
+    if (!missingSkills.isEmpty()) {
+        reasons.add("Missing required skills: "
+                + String.join(", ", missingSkills));
+    }
+
+    return reasons;
+}
+
 }

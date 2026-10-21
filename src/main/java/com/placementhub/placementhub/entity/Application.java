@@ -25,8 +25,9 @@ public class Application {
     @Column(nullable = false)
     private LocalDateTime appliedAt;
 
+    @Enumerated(EnumType.STRING)
     @Column(nullable = false)
-    private String status;
+    private ApplicationStatus status;
 
     public Long getId() {
         return id;
@@ -56,11 +57,11 @@ public class Application {
         this.appliedAt = appliedAt;
     }
 
-    public String getStatus() {
+    public ApplicationStatus getStatus() {
         return status;
     }
 
-    public void setStatus(String status) {
+    public void setStatus(ApplicationStatus status) {
         this.status = status;
     }
 }

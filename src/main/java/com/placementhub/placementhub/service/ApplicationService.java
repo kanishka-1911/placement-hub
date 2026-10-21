@@ -1,6 +1,5 @@
 package com.placementhub.placementhub.service;
 import com.placementhub.placementhub.exception.BusinessException;
-
 import com.placementhub.placementhub.dto.ApplicationResponse;
 import com.placementhub.placementhub.entity.Application;
 import com.placementhub.placementhub.entity.Job;
@@ -10,9 +9,8 @@ import com.placementhub.placementhub.repository.ApplicationRepository;
 import com.placementhub.placementhub.repository.JobRepository;
 import com.placementhub.placementhub.repository.StudentProfileRepository;
 import com.placementhub.placementhub.repository.UserRepository;
-
 import org.springframework.stereotype.Service;
-
+import com.placementhub.placementhub.entity.ApplicationStatus;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
@@ -104,7 +102,7 @@ public class ApplicationService {
         application.setAppliedAt(
                 LocalDateTime.now()
         );
-        application.setStatus("APPLIED");
+        application.setStatus(ApplicationStatus.APPLIED);
 
         Application saved =
                 applicationRepository.save(application);
@@ -143,7 +141,7 @@ public class ApplicationService {
                         .getCompany()
                         .getName(),
                 application.getAppliedAt(),
-                application.getStatus()
+                application.getStatus().name()
         );
     }
     public List<AdminApplicationResponse> getApplicationsForJob(
@@ -176,33 +174,31 @@ public class ApplicationService {
                 student.getCgpa(),
                 student.getUser().getEmail(),
                 application.getAppliedAt(),
-                application.getStatus()
+                application.getStatus().name()
         );
     }
-    public AdminApplicationResponse updateApplicationStatus(
-            Long applicationId,
-            String status) {
 
-        Application application =
-                applicationRepository.findById(applicationId)
-                        .orElseThrow(() ->
-                                new BusinessException(
-                                        "Application not found"));
+public AdminApplicationResponse updateApplicationStatus(
+        Long applicationId, String status) {
 
-        if (!status.equals("APPLIED") &&
-                !status.equals("SHORTLISTED") &&
-                !status.equals("SELECTED") &&
-                !status.equals("REJECTED")) {
+    Application application = applicationRepository.findById(applicationId)
+            .orElseThrow(() ->
+                    new RuntimeException("Application not found"));
 
-            throw new BusinessException(
-                    "Invalid application status");
-        }
+    ApplicationStatus newStatus;
 
-        application.setStatus(status);
-
-        Application updated =
-                applicationRepository.save(application);
-
-        return convertToAdminResponse(updated);
+    try {
+        newStatus = ApplicationStatus.valueOf(status.trim().toUpperCase());
+    } catch (IllegalArgumentException | NullPointerException ex) {
+        throw new BusinessException(
+                "Invalid status. Allowed values: APPLIED, SHORTLISTED, SELECTED, REJECTED");
     }
+
+    application.setStatus(newStatus);
+
+    Application savedApplication = applicationRepository.save(application);
+
+    return convertToAdminResponse(savedApplication);
+}
+
 }
