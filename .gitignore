@@ -29,9 +29,6 @@ build/
 !**/src/main/**/build/
 !**/src/test/**/build/
 
-### VS Code ###
-.vscode/
-
 # Maven build output
 /target/
 
@@ -44,12 +41,42 @@ build/
 *.iml
 .idea/
 
-# OS-specific files
-.DS_Store
-Thumbs.db
+# Java / Maven
+target/
+*.class
+*.jar
+*.war
+
+# Spring Boot secrets and local configuration
+.env
+.env.*
+!.env.example
+application-local.properties
+
+# IDE files
+.idea/
+*.iml
+.classpath
+.project
+.settings/
+
+# VS Code workspace settings
+.vscode/
+
+# React / Node
+**/node_modules/
+**/dist/
+**/.vite/
+
+# Frontend environment files
+**/.env
+**/.env.*
+!**/.env.example
 
 # Logs
 *.log
+logs/
 
-# Environment files
-.env
+# Operating system
+.DS_Store
+Thumbs.db
