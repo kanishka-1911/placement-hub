@@ -7,6 +7,7 @@ import Topbar from "./components/Topbar";
 import Dashboard from "./pages/Dashboard";
 import Jobs from "./pages/Jobs";
 import Login from "./pages/Login";
+import Profile from "./pages/Profile";
 import Register from "./pages/Register";
 
 function HomeRedirect() {
@@ -110,15 +111,7 @@ function App() {
         path="/profile"
         element={
           <ProtectedRoute allowedRoles={["STUDENT"]}>
-            <div className="app-shell">
-              <Sidebar />
-              <main className="main-panel">
-                <Topbar currentPage="My profile" />
-                <div className="page-content">
-                  <h1>My Profile</h1>
-                </div>
-              </main>
-            </div>
+            <Profile />
           </ProtectedRoute>
         }
       />

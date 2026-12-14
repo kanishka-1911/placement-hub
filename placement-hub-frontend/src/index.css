@@ -879,6 +879,230 @@ h1 { margin: 0; font-size: clamp(25px, 2.4vw, 32px); font-weight: 700; }
   background: #f4f4f5;
 }
 
+.profile-card {
+  padding: 24px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: var(--surface);
+}
+
+.profile-card-heading,
+.profile-title,
+.profile-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.profile-card-heading {
+  margin-bottom: 22px;
+}
+
+.profile-card-heading h2 {
+  margin: 0;
+  font-size: 19px;
+}
+
+.profile-card-heading p,
+.profile-title p {
+  margin: 6px 0 0;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.profile-details-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  border-top: 1px solid var(--line);
+}
+
+.profile-detail {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  padding: 18px 12px 18px 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.profile-detail span,
+.profile-field > span:first-child {
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.profile-detail strong {
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.profile-icon {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 42px;
+  height: 42px;
+  border-radius: 9px;
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.profile-title {
+  justify-content: flex-start;
+}
+
+.profile-title h2 {
+  margin: 0;
+  font-size: 20px;
+}
+
+.profile-skills {
+  margin-top: 24px;
+}
+
+.profile-skills h3 {
+  margin: 0;
+  font-size: 13px;
+}
+
+.profile-muted {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.profile-state {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 32px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: var(--surface);
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.profile-state h2 {
+  margin: 0;
+  color: var(--ink);
+  font-size: 18px;
+}
+
+.profile-state p {
+  margin: 0;
+  line-height: 1.6;
+}
+
+.profile-state-error {
+  border-color: #fecaca;
+  background: #fef2f2;
+  color: #991b1b;
+}
+
+.profile-form-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px 16px;
+}
+
+.profile-field {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+.profile-field input,
+.profile-field textarea {
+  width: 100%;
+  min-height: 42px;
+  padding: 10px 12px;
+  border: 1px solid #d4d4d8;
+  border-radius: 7px;
+  background: #fff;
+  color: var(--ink);
+  font-size: 12px;
+}
+
+.profile-field textarea {
+  resize: vertical;
+  line-height: 1.5;
+}
+
+.profile-field-wide {
+  grid-column: 1 / -1;
+}
+
+.profile-field-error {
+  color: #b91c1c;
+  font-size: 11px;
+}
+
+.profile-field-hint,
+.profile-optional {
+  color: var(--muted);
+  font-size: 10px;
+  font-weight: 400;
+}
+
+.profile-actions {
+  justify-content: flex-end;
+  margin-top: 24px;
+}
+
+.profile-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 38px;
+  padding: 0 13px;
+  border: 1px solid var(--accent);
+  border-radius: 7px;
+  background: var(--accent);
+  color: white;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.profile-button:hover {
+  border-color: #4f46e5;
+  background: #4f46e5;
+}
+
+.profile-button:disabled {
+  cursor: wait;
+  opacity: 0.65;
+}
+
+.profile-button-secondary {
+  border-color: var(--line);
+  background: white;
+  color: #52525b;
+}
+
+.profile-button-secondary:hover {
+  border-color: #d4d4d8;
+  background: #fafafa;
+  color: var(--ink);
+}
+
+.profile-notice {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.profile-spinner {
+  animation: profileSpin 900ms linear infinite;
+}
+
+@keyframes profileSpin {
+  to { transform: rotate(360deg); }
+}
+
 @media (max-width: 650px) {
   .jobs-page-heading {
     align-items: flex-start;
@@ -892,4 +1116,12 @@ h1 { margin: 0; font-size: clamp(25px, 2.4vw, 32px); font-weight: 700; }
   .job-detail-panel {
     padding: 22px;
   }
+}
+
+@media (max-width: 700px) {
+  .profile-card { padding: 18px; }
+  .profile-card-heading { align-items: flex-start; }
+  .profile-details-grid,
+  .profile-form-grid { grid-template-columns: 1fr; }
+  .profile-field-wide { grid-column: auto; }
 }
