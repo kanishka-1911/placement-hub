@@ -1,11 +1,56 @@
 import { useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import { ArrowRight, BriefcaseBusiness } from "lucide-react";
 import api from "../api/client";
 import { useAuth } from "../auth/AuthContext";
 
+function getEmailFromToken(token) {
+  const payloadPart = token.split(".")[1];
+  if (!payloadPart) {
+    throw new Error("The login response contains an invalid token.");
+  }
+
+  const normalizedPayload = payloadPart
+    .replace(/-/g, "+")
+    .replace(/_/g, "/")
+    .padEnd(Math.ceil(payloadPart.length / 4) * 4, "=");
+  const payload = JSON.parse(atob(normalizedPayload));
+
+  if (typeof payload.sub !== "string" || !payload.sub.includes("@")) {
+    throw new Error("The login token does not contain an account email.");
+  }
+
+  return payload.sub;
+}
+
+async function getRole(token, email) {
+  try {
+    const response = await api.get("/users", {
+      headers: { Authorization: `Bearer ${token}` },
+    });
+    if (!Array.isArray(response.data)) {
+      throw new Error("The account lookup returned an unexpected response.");
+    }
+
+    const account = response.data.find(
+      (user) => user.email?.toLowerCase() === email.toLowerCase()
+    );
+    const role = String(account?.role || "").toUpperCase();
+
+    if (!["STUDENT", "ADMIN"].includes(role)) {
+      throw new Error("Unable to determine the role for this account.");
+    }
+
+    return role;
+  } catch (error) {
+    if (error.response?.status === 403) return "STUDENT";
+    throw error;
+  }
+}
+
 function Login() {
   const navigate = useNavigate();
+  const location = useLocation();
   const { login } = useAuth();
 
   const [form, setForm] = useState({
@@ -32,36 +77,35 @@ function Login() {
 
     try {
       const response = await api.post("/auth/login", form);
-      const data = response.data;
+      const token = response.data?.token;
 
-      if (!data.token || !data.email || !data.role) {
+      if (typeof token !== "string" || !token) {
         throw new Error(
-          "The login response does not contain the expected token, email and role."
+          "The login response does not contain an authentication token."
         );
       }
 
-      const role = String(data.role).toUpperCase();
-
-      if (!["STUDENT", "ADMIN"].includes(role)) {
-        throw new Error("Your account has an unrecognized role.");
-      }
+      const email = getEmailFromToken(token);
+      const role = await getRole(token, email);
 
       login({
-        token: data.token,
-        email: data.email,
+        token,
+        email,
         role,
       });
 
       navigate(
-        role === "ADMIN" ? "/admin" : "/dashboard",
+        location.state?.from?.pathname ||
+          (role === "ADMIN" ? "/admin" : "/dashboard"),
         { replace: true }
       );
     } catch (err) {
+      const responseMessage =
+        typeof err.response?.data === "string"
+          ? err.response.data
+          : err.response?.data?.message || err.response?.data?.error;
       const message =
-        err.response?.data?.message ||
-        err.response?.data?.error ||
-        err.message ||
-        "Unable to log in. Please try again.";
+        responseMessage || err.message || "Unable to log in. Please try again.";
 
       setError(message);
     } finally {

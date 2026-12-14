@@ -17,4 +17,24 @@ api.interceptors.request.use((config) => {
   return config;
 });
 
+api.interceptors.response.use(
+  (response) => response,
+  (error) => {
+    const requestedToken = error.config?.headers?.Authorization?.replace(
+      /^Bearer\s+/,
+      ""
+    );
+
+    if (
+      error.response?.status === 401 &&
+      requestedToken &&
+      requestedToken === localStorage.getItem("token")
+    ) {
+      window.dispatchEvent(new Event("auth:session-expired"));
+    }
+
+    return Promise.reject(error);
+  }
+);
+
 export default api;

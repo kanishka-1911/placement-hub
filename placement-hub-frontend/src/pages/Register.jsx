@@ -121,12 +121,7 @@ function Register() {
               value={form.password}
               onChange={handleChange}
               required
-              minLength={8}
             />
-
-            <p className="auth-field-note">
-              Use a password that meets your backend's password requirements.
-            </p>
 
             <button
               className="auth-submit"

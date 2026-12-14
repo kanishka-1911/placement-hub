@@ -1,7 +1,17 @@
 
-import { Bell } from "lucide-react";
+import { useNavigate } from "react-router-dom";
+import { Bell, LogOut } from "lucide-react";
+import { useAuth } from "../auth/AuthContext";
 
 function Topbar({ currentPage }) {
+  const navigate = useNavigate();
+  const { logout } = useAuth();
+
+  function handleLogout() {
+    logout();
+    navigate("/login", { replace: true });
+  }
+
   return (
     <header className="topbar">
       <div className="breadcrumb">
@@ -16,6 +26,13 @@ function Topbar({ currentPage }) {
 
         <button className="icon-button" aria-label="Notifications">
           <Bell size={19} />
+        </button>
+        <button
+          className="icon-button"
+          aria-label="Sign out"
+          onClick={handleLogout}
+        >
+          <LogOut size={18} />
         </button>
       </div>
     </header>

@@ -6,9 +6,11 @@ import {
   FileText,
   UserRound,
   ArrowUpRight,
+  Shield,
 } from "lucide-react";
+import { useAuth } from "../auth/AuthContext";
 
-const navigation = [
+const studentNavigation = [
   { label: "Overview", path: "/dashboard", icon: LayoutDashboard },
   { label: "Find jobs", path: "/jobs", icon: BriefcaseBusiness },
   { label: "My applications", path: "/applications", icon: FileText },
@@ -16,9 +18,17 @@ const navigation = [
 ];
 
 function Sidebar() {
+  const { email, role } = useAuth();
+  const homePath = role === "ADMIN" ? "/admin" : "/dashboard";
+  const navigation =
+    role === "ADMIN"
+      ? [{ label: "Admin overview", path: "/admin", icon: Shield }]
+      : studentNavigation;
+  const initials = email?.slice(0, 2).toUpperCase() || "PH";
+
   return (
     <aside className="sidebar">
-      <NavLink to="/dashboard" className="brand">
+      <NavLink to={homePath} className="brand">
         <span className="brand-mark">p.</span>
         <span>
           placement<span className="brand-light">hub</span>
@@ -52,10 +62,10 @@ function Sidebar() {
         </div>
 
         <div className="user-mini">
-          <div className="avatar">KM</div>
+          <div className="avatar">{initials}</div>
           <div className="user-details">
-            <strong>Kanishka M</strong>
-            <span>Student account</span>
+            <strong>{email}</strong>
+            <span>{role === "ADMIN" ? "Administrator" : "Student account"}</span>
           </div>
           <ArrowUpRight size={16} />
         </div>
