@@ -11,8 +11,11 @@ import {
   X,
   CalendarDays,
   GraduationCap,
+  LoaderCircle,
+  RotateCw,
 } from "lucide-react";
 
+import { Link } from "react-router-dom";
 import Sidebar from "../components/Sidebar";
 import Topbar from "../components/Topbar";
 
@@ -20,29 +23,87 @@ function Jobs() {
   const [jobs, setJobs] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [eligibilityByJob, setEligibilityByJob] = useState({});
+  const [eligibilityLoading, setEligibilityLoading] = useState(true);
 
   const [search, setSearch] = useState("");
   const [filter, setFilter] = useState("All openings");
   const [selectedJob, setSelectedJob] = useState(null);
 
-  // Fetch jobs from Spring Boot backend
   useEffect(() => {
-    const fetchJobs = async () => {
+    let active = true;
+
+    const fetchJobsAndEligibility = async () => {
+      let availableJobs;
+
       try {
         const response = await api.get("/jobs");
-        setJobs(response.data);
-      } catch (err) {
-        console.error("Failed to fetch jobs:", err);
-        setError("Unable to load jobs. Please try again.");
-      } finally {
+        if (!active) return;
+
+        availableJobs = response.data;
+        setJobs(availableJobs);
         setLoading(false);
+      } catch {
+        if (active) {
+          setError("Unable to load jobs. Please try again.");
+          setLoading(false);
+          setEligibilityLoading(false);
+        }
+        return;
+      }
+
+      if (!availableJobs.length) {
+        setEligibilityLoading(false);
+        return;
+      }
+
+      try {
+        const response = await api.get("/student/jobs/eligible");
+        if (!Array.isArray(response.data)) {
+          throw new Error("The eligibility endpoint returned an unexpected response.");
+        }
+
+        if (active) {
+          const checksByJobId = new Map(
+            response.data.map((check) => [check.jobId, check])
+          );
+          setEligibilityByJob(
+            Object.fromEntries(
+              availableJobs.map((job) => {
+                const check = checksByJobId.get(job.id);
+                return [
+                  job.id,
+                  check
+                    ? { data: check }
+                    : { error: new Error("No eligibility result was returned.") },
+                ];
+              })
+            )
+          );
+        }
+      } catch (eligibilityError) {
+        if (active) {
+          setEligibilityByJob(
+            Object.fromEntries(
+              availableJobs.map((job) => [
+                job.id,
+                { error: eligibilityError },
+              ])
+            )
+          );
+        }
+      } finally {
+        if (active) setEligibilityLoading(false);
       }
     };
 
-    fetchJobs();
+    fetchJobsAndEligibility();
+
+    return () => {
+      active = false;
+    };
   }, []);
 
-  // Search jobs by title, company, location or skills
   const filteredJobs = useMemo(() => {
     const query = search.toLowerCase().trim();
 
@@ -58,12 +119,35 @@ function Jobs() {
           skill.toLowerCase().includes(query)
         );
 
-      // Eligibility filters will be connected to the backend next.
-      const matchesFilter = filter === "All openings";
+      const eligibility = eligibilityByJob[job.id]?.data?.eligible;
+      const matchesFilter =
+        filter === "All openings" ||
+        (filter === "Eligible only" && eligibility === true) ||
+        (filter === "Not eligible" && eligibility === false);
 
       return matchesSearch && matchesFilter;
     });
-  }, [jobs, search, filter]);
+  }, [jobs, search, filter, eligibilityByJob]);
+
+  async function checkEligibility(jobId) {
+    setEligibilityByJob((previous) => ({
+      ...previous,
+      [jobId]: { loading: true },
+    }));
+
+    try {
+      const response = await api.get(`/student/jobs/${jobId}/eligibility`);
+      setEligibilityByJob((previous) => ({
+        ...previous,
+        [jobId]: { data: response.data },
+      }));
+    } catch (eligibilityError) {
+      setEligibilityByJob((previous) => ({
+        ...previous,
+        [jobId]: { error: eligibilityError },
+      }));
+    }
+  }
 
   // Generate company initials for the company logo
   const getInitials = (name) => {
@@ -76,6 +160,10 @@ function Jobs() {
       .slice(0, 2)
       .toUpperCase();
   };
+
+  const selectedEligibility = selectedJob
+    ? eligibilityByJob[selectedJob.id]
+    : null;
 
   return (
     <div className="app-shell">
@@ -140,67 +228,122 @@ function Jobs() {
 
               {!loading &&
                 !error &&
-                filteredJobs.map((job) => (
-                  <article className="job-row" key={job.id}>
-                    <div className="company-mark">
-                      {getInitials(job.company?.name)}
-                    </div>
+                filteredJobs.map((job) => {
+                  const eligibility = eligibilityByJob[job.id];
+                  const checkingEligibility =
+                    eligibilityLoading || eligibility?.loading;
 
-                    <div className="job-main">
-                      <div className="job-company">
-                        {job.company?.name || "Company"}
+                  return (
+                    <article className="job-row" key={job.id}>
+                      <div className="company-mark">
+                        {getInitials(job.company?.name)}
                       </div>
 
-                      <h3>{job.title}</h3>
+                      <div className="job-main">
+                        <div className="job-company">
+                          {job.company?.name || "Company"}
+                        </div>
 
-                      <div className="job-meta">
-                        <span>
-                          <MapPin size={14} />
-                          {job.company?.location || "Location not specified"}
-                        </span>
+                        <h3>{job.title}</h3>
 
-                        <span>
-                          <BriefcaseBusiness size={14} />
-                          Full-time
-                        </span>
-                      </div>
-
-                      <div className="skill-list">
-                        {job.requiredSkills?.map((skill) => (
-                          <span className="skill-tag" key={skill}>
-                            {skill}
+                        <div className="job-meta">
+                          <span>
+                            <MapPin size={14} />
+                            {job.company?.location || "Location not specified"}
                           </span>
-                        ))}
+
+                          <span>
+                            <BriefcaseBusiness size={14} />
+                            Full-time
+                          </span>
+                        </div>
+
+                        <div className="skill-list">
+                          {job.requiredSkills?.map((skill) => (
+                            <span className="skill-tag" key={skill}>
+                              {skill}
+                            </span>
+                          ))}
+                        </div>
                       </div>
-                    </div>
 
-                    <div className="job-action">
-                      <span className="eligibility">
-                        <span className="status-dot" />
-                        Check eligibility next
-                      </span>
+                      <div className="job-action">
+                        <span
+                          className={`eligibility ${
+                            eligibility?.data
+                              ? eligibility.data.eligible
+                                ? "is-eligible"
+                                : "not-eligible"
+                              : ""
+                          }`}
+                        >
+                          {checkingEligibility ? (
+                            <LoaderCircle
+                              size={12}
+                              className="profile-spinner"
+                            />
+                          ) : (
+                            <span className="status-dot" />
+                          )}
+                          {eligibility?.data
+                            ? eligibility.data.eligible
+                              ? "Eligible"
+                              : "Not eligible"
+                            : checkingEligibility
+                              ? "Checking eligibility"
+                              : "Eligibility unavailable"}
+                        </span>
 
-                      <span className="deadline">
-                        Closes {job.applicationDeadline}
-                      </span>
+                        <span className="deadline">
+                          Closes {job.applicationDeadline}
+                        </span>
 
-                      <button
-                        className="apply-button"
-                        onClick={() => setSelectedJob(job)}
-                      >
-                        View role <ArrowUpRight size={15} />
-                      </button>
-                    </div>
-                  </article>
-                ))}
+                        <button
+                          className="apply-button"
+                          onClick={() => setSelectedJob(job)}
+                        >
+                          View role <ArrowUpRight size={15} />
+                        </button>
+                      </div>
+                    </article>
+                  );
+                })}
 
               {!loading &&
                 !error &&
                 filteredJobs.length === 0 && (
                   <div className="empty-state">
-                    <Search size={22} />
-                    <h3>No matching opportunities</h3>
-                    <p>Try another company, role or skill.</p>
+                    {eligibilityLoading && filter !== "All openings" ? (
+                      <>
+                        <LoaderCircle
+                          size={22}
+                          className="profile-spinner"
+                        />
+                        <h3>Checking eligibility</h3>
+                        <p>
+                          The eligibility filter will update when the backend
+                          checks are complete.
+                        </p>
+                      </>
+                    ) : filter !== "All openings" &&
+                      jobs.some((job) => eligibilityByJob[job.id]?.error) ? (
+                      <>
+                        <h3>Eligibility unavailable</h3>
+                        <p>
+                          Some eligibility checks could not be completed. Review
+                          your saved profile and retry from a job&apos;s details.
+                        </p>
+                        <Link to="/profile" className="apply-button">
+                          Review profile
+                        </Link>
+                      </>
+                    ) : (
+                      <>
+                        <Search size={22} />
+                        <h3>No matching opportunities</h3>
+                        <p>Try another company, role or skill.</p>
+                      </>
+                    )}
                   </div>
                 )}
             </div>
@@ -300,15 +443,75 @@ function Jobs() {
             </div>
 
             <div className="detail-eligibility">
-              <span className="eligibility">
-                <span className="status-dot" />
-                Eligibility check coming next
-              </span>
+              {selectedEligibility?.data ? (
+                <>
+                  <span
+                    className={`eligibility ${
+                      selectedEligibility.data.eligible
+                        ? "is-eligible"
+                        : "not-eligible"
+                    }`}
+                  >
+                    <span className="status-dot" />
+                    {selectedEligibility.data.eligible
+                      ? "Eligible"
+                      : "Not eligible"}
+                  </span>
 
-              <p>
-                Your eligibility will be evaluated using your student profile
-                and the placement criteria configured for this role.
-              </p>
+                  {selectedEligibility.data.eligible ? (
+                    <p>
+                      The backend confirms that your saved profile meets this
+                      job&apos;s eligibility criteria.
+                    </p>
+                  ) : selectedEligibility.data.reasons?.length ? (
+                    <>
+                      <p>Reasons returned by the eligibility check:</p>
+                      <ul className="eligibility-reasons">
+                        {selectedEligibility.data.reasons.map((reason) => (
+                          <li key={reason}>{reason}</li>
+                        ))}
+                      </ul>
+                    </>
+                  ) : (
+                    <p>The backend did not provide an ineligibility reason.</p>
+                  )}
+                </>
+              ) : selectedEligibility?.error ? (
+                <>
+                  <span className="eligibility not-eligible">
+                    <span className="status-dot" />
+                    Eligibility unavailable
+                  </span>
+                  <p>
+                    The backend could not check this job. Make sure your profile
+                    is saved, then retry the check.
+                  </p>
+                  <div className="eligibility-actions">
+                    <Link to="/profile" className="apply-button">
+                      Review profile
+                    </Link>
+                    <button
+                      type="button"
+                      className="apply-button"
+                      onClick={() => checkEligibility(selectedJob.id)}
+                    >
+                      <RotateCw size={14} />
+                      Retry check
+                    </button>
+                  </div>
+                </>
+              ) : (
+                <>
+                  <span className="eligibility">
+                    <LoaderCircle size={12} className="profile-spinner" />
+                    Checking eligibility
+                  </span>
+                  <p>
+                    Your eligibility is being evaluated using your saved
+                    profile and the criteria configured for this role.
+                  </p>
+                </>
+              )}
             </div>
 
             <button

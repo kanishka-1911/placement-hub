@@ -862,6 +862,21 @@ h1 { margin: 0; font-size: clamp(25px, 2.4vw, 32px); font-weight: 700; }
   line-height: 1.6;
 }
 
+.eligibility-reasons {
+  margin: 10px 0 0;
+  padding-left: 20px;
+  color: #52525b;
+  font-size: 12px;
+  line-height: 1.7;
+}
+
+.eligibility-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 14px;
+}
+
 .detail-close-button {
   width: 100%;
   margin-top: 24px;
