@@ -25,6 +25,12 @@ function Jobs() {
   const [error, setError] = useState("");
   const [eligibilityByJob, setEligibilityByJob] = useState({});
   const [eligibilityLoading, setEligibilityLoading] = useState(true);
+  const [applicationsByJob, setApplicationsByJob] = useState({});
+  const [appliedJobIds, setAppliedJobIds] = useState(() => new Set());
+  const [applicationsLoading, setApplicationsLoading] = useState(true);
+  const [applicationsError, setApplicationsError] = useState("");
+  const [applicationFeedback, setApplicationFeedback] = useState({});
+  const [applyingJobId, setApplyingJobId] = useState(null);
 
   const [search, setSearch] = useState("");
   const [filter, setFilter] = useState("All openings");
@@ -57,44 +63,70 @@ function Jobs() {
         return;
       }
 
-      try {
-        const response = await api.get("/student/jobs/eligible");
-        if (!Array.isArray(response.data)) {
-          throw new Error("The eligibility endpoint returned an unexpected response.");
-        }
+      const [eligibilityResult, applicationsResult] = await Promise.all([
+        api
+          .get("/student/jobs/eligible")
+          .then((result) => ({ data: result.data }))
+          .catch((requestError) => ({ error: requestError })),
+        api
+          .get("/student/applications")
+          .then((result) => ({ data: result.data }))
+          .catch((requestError) => ({ error: requestError })),
+      ]);
 
-        if (active) {
-          const checksByJobId = new Map(
-            response.data.map((check) => [check.jobId, check])
-          );
-          setEligibilityByJob(
-            Object.fromEntries(
-              availableJobs.map((job) => {
-                const check = checksByJobId.get(job.id);
-                return [
-                  job.id,
-                  check
-                    ? { data: check }
-                    : { error: new Error("No eligibility result was returned.") },
-                ];
-              })
-            )
-          );
-        }
-      } catch (eligibilityError) {
-        if (active) {
-          setEligibilityByJob(
-            Object.fromEntries(
-              availableJobs.map((job) => [
+      if (!active) return;
+
+      if (Array.isArray(eligibilityResult.data)) {
+        const checksByJobId = new Map(
+          eligibilityResult.data.map((check) => [check.jobId, check])
+        );
+        setEligibilityByJob(
+          Object.fromEntries(
+            availableJobs.map((job) => {
+              const check = checksByJobId.get(job.id);
+              return [
                 job.id,
-                { error: eligibilityError },
-              ])
-            )
-          );
-        }
-      } finally {
-        if (active) setEligibilityLoading(false);
+                check
+                  ? { data: check }
+                  : { error: new Error("No eligibility result was returned.") },
+              ];
+            })
+          )
+        );
+      } else {
+        const eligibilityError =
+          eligibilityResult.error ||
+          new Error("The eligibility endpoint returned an unexpected response.");
+        setEligibilityByJob(
+          Object.fromEntries(
+            availableJobs.map((job) => [job.id, { error: eligibilityError }])
+          )
+        );
       }
+
+      if (Array.isArray(applicationsResult.data)) {
+        setApplicationsByJob(
+          Object.fromEntries(
+            applicationsResult.data.map((application) => [
+              application.jobId,
+              application,
+            ])
+          )
+        );
+        setAppliedJobIds(
+          new Set(applicationsResult.data.map((application) => application.jobId))
+        );
+        setApplicationsError("");
+      } else {
+        setApplicationsError(
+          applicationsResult.error?.response?.data?.message ||
+            applicationsResult.error?.response?.data?.error ||
+            "Existing applications could not be checked."
+        );
+      }
+
+      setEligibilityLoading(false);
+      setApplicationsLoading(false);
     };
 
     fetchJobsAndEligibility();
@@ -149,6 +181,57 @@ function Jobs() {
     }
   }
 
+  async function applyToJob(jobId) {
+    if (
+      appliedJobIds.has(jobId) ||
+      eligibilityByJob[jobId]?.data?.eligible !== true
+    ) {
+      return;
+    }
+
+    setApplyingJobId(jobId);
+    setApplicationFeedback((previous) => ({
+      ...previous,
+      [jobId]: null,
+    }));
+
+    try {
+      const response = await api.post("/student/applications", { jobId });
+      const application = response.data;
+
+      setApplicationsByJob((previous) => ({
+        ...previous,
+        [application.jobId]: application,
+      }));
+      setAppliedJobIds((previous) => new Set(previous).add(application.jobId));
+      setApplicationFeedback((previous) => ({
+        ...previous,
+        [jobId]: {
+          type: "success",
+          message: `Application submitted for ${application.jobTitle}.`,
+        },
+      }));
+    } catch (applyError) {
+      const responseData = applyError.response?.data;
+      const message =
+        responseData?.message ||
+        responseData?.error ||
+        (typeof responseData === "string" ? responseData : "") ||
+        "Unable to submit your application. Please try again.";
+
+      if (message.toLowerCase().includes("already applied")) {
+        setAppliedJobIds((previous) => new Set(previous).add(jobId));
+      }
+
+      setApplicationFeedback((previous) => ({
+        ...previous,
+        [jobId]: { type: "error", message },
+      }));
+    } finally {
+      setApplyingJobId(null);
+    }
+  }
+
   // Generate company initials for the company logo
   const getInitials = (name) => {
     if (!name) return "CO";
@@ -164,6 +247,32 @@ function Jobs() {
   const selectedEligibility = selectedJob
     ? eligibilityByJob[selectedJob.id]
     : null;
+  const selectedApplication = selectedJob
+    ? applicationsByJob[selectedJob.id]
+    : null;
+  const selectedApplicationFeedback = selectedJob
+    ? applicationFeedback[selectedJob.id]
+    : null;
+  const selectedJobAlreadyApplied = selectedJob
+    ? appliedJobIds.has(selectedJob.id)
+    : false;
+
+  function getApplyButtonLabel() {
+    if (selectedJobAlreadyApplied) {
+      return selectedApplication?.status
+        ? `Application: ${selectedApplication.status}`
+        : "Already applied";
+    }
+    if (applyingJobId === selectedJob?.id) return "Submitting...";
+    if (applyingJobId !== null) return "Another application is submitting...";
+    if (applicationsLoading) return "Checking applications...";
+    if (eligibilityLoading || selectedEligibility?.loading) {
+      return "Checking eligibility...";
+    }
+    if (selectedEligibility?.data?.eligible === false) return "Not eligible";
+    if (selectedEligibility?.error) return "Eligibility unavailable";
+    return "Apply";
+  }
 
   return (
     <div className="app-shell">
@@ -513,6 +622,47 @@ function Jobs() {
                 </>
               )}
             </div>
+
+            {applicationsError && !selectedJobAlreadyApplied && (
+              <p className="application-check-note">
+                Existing applications could not be loaded. The backend will
+                still reject duplicate submissions.
+              </p>
+            )}
+
+            {selectedApplicationFeedback && (
+              <div
+                className={`${
+                  selectedApplicationFeedback.type === "success"
+                    ? "auth-success"
+                    : "auth-error"
+                } application-feedback`}
+                role={
+                  selectedApplicationFeedback.type === "success"
+                    ? "status"
+                    : "alert"
+                }
+              >
+                {selectedApplicationFeedback.message}
+              </div>
+            )}
+
+            <button
+              type="button"
+              className="profile-button application-submit"
+              disabled={
+                applicationsLoading ||
+                applyingJobId !== null ||
+                selectedJobAlreadyApplied ||
+                selectedEligibility?.data?.eligible !== true
+              }
+              onClick={() => applyToJob(selectedJob.id)}
+            >
+              {applyingJobId === selectedJob.id && (
+                <LoaderCircle size={15} className="profile-spinner" />
+              )}
+              {getApplyButtonLabel()}
+            </button>
 
             <button
               className="detail-close-button"

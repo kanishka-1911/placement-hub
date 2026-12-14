@@ -877,6 +877,19 @@ h1 { margin: 0; font-size: clamp(25px, 2.4vw, 32px); font-weight: 700; }
   margin-top: 14px;
 }
 
+.application-check-note {
+  margin: 18px 0 0;
+  color: #71717a;
+  font-size: 11px;
+  line-height: 1.6;
+}
+
+.application-submit {
+  width: 100%;
+  min-height: 43px;
+  margin-top: 18px;
+}
+
 .detail-close-button {
   width: 100%;
   margin-top: 24px;
