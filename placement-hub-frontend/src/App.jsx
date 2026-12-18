@@ -2,8 +2,7 @@ import { Routes, Route, Navigate } from "react-router-dom";
 
 import { useAuth } from "./auth/AuthContext";
 import ProtectedRoute from "./components/ProtectedRoute";
-import Sidebar from "./components/Sidebar";
-import Topbar from "./components/Topbar";
+import Admin from "./pages/Admin";
 import Applications from "./pages/Applications";
 import Dashboard from "./pages/Dashboard";
 import Jobs from "./pages/Jobs";
@@ -31,29 +30,6 @@ function GuestRoute({ children }) {
   }
 
   return children;
-}
-
-function AdminWorkspace() {
-  return (
-    <div className="app-shell">
-      <Sidebar />
-      <main className="main-panel">
-        <Topbar currentPage="Admin workspace" />
-        <div className="page-content">
-          <section className="welcome-row">
-            <div>
-              <p className="eyebrow">ADMINISTRATION</p>
-              <h1>Admin workspace</h1>
-              <p className="subtitle">
-                Your administrator access is active. Application management
-                tools will appear here.
-              </p>
-            </div>
-          </section>
-        </div>
-      </main>
-    </div>
-  );
 }
 
 function App() {
@@ -112,7 +88,7 @@ function App() {
         path="/admin"
         element={
           <ProtectedRoute allowedRoles={["ADMIN"]}>
-            <AdminWorkspace />
+            <Admin />
           </ProtectedRoute>
         }
       />
