@@ -890,6 +890,84 @@ h1 { margin: 0; font-size: clamp(25px, 2.4vw, 32px); font-weight: 700; }
   margin-top: 18px;
 }
 
+.application-list {
+  display: grid;
+  gap: 12px;
+}
+
+.application-card {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 18px 20px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: var(--surface);
+}
+
+.application-card-main {
+  flex: 1;
+  min-width: 0;
+}
+
+.application-card-main h2 {
+  margin: 0;
+  color: var(--ink);
+  font-size: 15px;
+}
+
+.application-card-main .job-company {
+  margin-bottom: 5px;
+}
+
+.application-date {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 10px;
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.application-status {
+  flex-shrink: 0;
+  padding: 7px 10px;
+  border-radius: 6px;
+  font-size: 10px;
+  font-weight: 700;
+}
+
+.application-status-applied {
+  background: #eef2ff;
+  color: #4338ca;
+}
+
+.application-status-shortlisted {
+  background: #fff7ed;
+  color: #c2410c;
+}
+
+.application-status-selected {
+  background: #f0fdf4;
+  color: #166534;
+}
+
+.application-status-rejected {
+  background: #fef2f2;
+  color: #991b1b;
+}
+
+.applications-error,
+.applications-actions {
+  max-width: 560px;
+}
+
+.applications-actions {
+  display: flex;
+  gap: 10px;
+  margin-top: 14px;
+}
+
 .detail-close-button {
   width: 100%;
   margin-top: 24px;
@@ -1152,4 +1230,10 @@ h1 { margin: 0; font-size: clamp(25px, 2.4vw, 32px); font-weight: 700; }
   .profile-details-grid,
   .profile-form-grid { grid-template-columns: 1fr; }
   .profile-field-wide { grid-column: auto; }
+  .application-card {
+    align-items: flex-start;
+    flex-wrap: wrap;
+    padding: 16px;
+  }
+  .application-status { margin-left: 60px; }
 }

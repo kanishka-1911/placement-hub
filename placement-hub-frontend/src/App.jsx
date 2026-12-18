@@ -4,6 +4,7 @@ import { useAuth } from "./auth/AuthContext";
 import ProtectedRoute from "./components/ProtectedRoute";
 import Sidebar from "./components/Sidebar";
 import Topbar from "./components/Topbar";
+import Applications from "./pages/Applications";
 import Dashboard from "./pages/Dashboard";
 import Jobs from "./pages/Jobs";
 import Login from "./pages/Login";
@@ -95,15 +96,7 @@ function App() {
         path="/applications"
         element={
           <ProtectedRoute allowedRoles={["STUDENT"]}>
-            <div className="app-shell">
-              <Sidebar />
-              <main className="main-panel">
-                <Topbar currentPage="My applications" />
-                <div className="page-content">
-                  <h1>My Applications</h1>
-                </div>
-              </main>
-            </div>
+            <Applications />
           </ProtectedRoute>
         }
       />
