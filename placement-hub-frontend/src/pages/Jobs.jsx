@@ -15,11 +15,13 @@ import {
   RotateCw,
 } from "lucide-react";
 
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import Sidebar from "../components/Sidebar";
 import Topbar from "../components/Topbar";
 
 function Jobs() {
+  const [searchParams] = useSearchParams();
+  const requestedJobId = searchParams.get("jobId");
   const [jobs, setJobs] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -49,6 +51,13 @@ function Jobs() {
         availableJobs = response.data;
         setJobs(availableJobs);
         setLoading(false);
+
+        if (requestedJobId) {
+          const requestedJob = availableJobs.find(
+            (job) => String(job.id) === requestedJobId
+          );
+          if (requestedJob) setSelectedJob(requestedJob);
+        }
       } catch {
         if (active) {
           setError("Unable to load jobs. Please try again.");
@@ -134,7 +143,7 @@ function Jobs() {
     return () => {
       active = false;
     };
-  }, []);
+  }, [requestedJobId]);
 
   const filteredJobs = useMemo(() => {
     const query = search.toLowerCase().trim();

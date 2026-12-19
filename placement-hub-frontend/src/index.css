@@ -1318,7 +1318,8 @@ h1 { margin: 0; font-size: clamp(25px, 2.4vw, 32px); font-weight: 700; }
 }
 
 .profile-field input,
-.profile-field textarea {
+.profile-field textarea,
+.profile-field select {
   width: 100%;
   min-height: 42px;
   padding: 10px 12px;
@@ -1332,6 +1333,10 @@ h1 { margin: 0; font-size: clamp(25px, 2.4vw, 32px); font-weight: 700; }
 .profile-field textarea {
   resize: vertical;
   line-height: 1.5;
+}
+
+.profile-field select {
+  appearance: auto;
 }
 
 .profile-field-wide {
@@ -1396,6 +1401,35 @@ h1 { margin: 0; font-size: clamp(25px, 2.4vw, 32px); font-weight: 700; }
   display: flex;
   align-items: center;
   gap: 8px;
+}
+
+.dashboard-notice {
+  margin: 0 0 20px;
+}
+
+.admin-create-panel {
+  margin-bottom: 22px;
+}
+
+.admin-company-empty {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: #fafafa;
+}
+
+.admin-company-empty p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.admin-company-form {
+  padding-top: 8px;
 }
 
 .profile-spinner {
