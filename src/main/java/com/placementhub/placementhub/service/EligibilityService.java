@@ -95,22 +95,38 @@ private List<String> getEligibilityReasons(
     List<String> reasons = new ArrayList<>();
 
     // 1. Check CGPA
-    if (profile.getCgpa() == null
-            || profile.getCgpa() < job.getMinimumCgpa()) {
-        reasons.add("CGPA is below the required minimum");
+    if (profile.getCgpa() == null) {
+        reasons.add("CGPA is missing");
+    } else if (profile.getCgpa() < job.getMinimumCgpa()) {
+        reasons.add(
+                "CGPA " + profile.getCgpa()
+                        + " is below required minimum "
+                        + job.getMinimumCgpa()
+        );
     }
 
     // 2. Check active backlogs
-    if (profile.getActiveBacklogs() == null
-            || profile.getActiveBacklogs() > job.getMaximumBacklogs()) {
-        reasons.add("Active backlogs exceed the allowed maximum");
+    if (profile.getActiveBacklogs() == null) {
+        reasons.add("Active backlogs information is missing");
+    } else if (profile.getActiveBacklogs()
+            > job.getMaximumBacklogs()) {
+        reasons.add(
+                "Active backlogs " + profile.getActiveBacklogs()
+                        + " exceed allowed maximum "
+                        + job.getMaximumBacklogs()
+        );
     }
 
     // 3. Check graduation year
-    if (profile.getGraduationYear() == null
-            || !profile.getGraduationYear()
-                    .equals(job.getEligibleGraduationYear())) {
-        reasons.add("Graduation year does not match");
+    if (profile.getGraduationYear() == null) {
+        reasons.add("Graduation year is missing");
+    } else if (!profile.getGraduationYear()
+            .equals(job.getEligibleGraduationYear())) {
+        reasons.add(
+                "Graduation year " + profile.getGraduationYear()
+                        + " does not match required year "
+                        + job.getEligibleGraduationYear()
+        );
     }
 
     // 4. Check department
@@ -124,7 +140,22 @@ private List<String> getEligibilityReasons(
                                     profile.getDepartment()));
 
     if (!departmentAllowed) {
-        reasons.add("Department is not eligible");
+        String profileDepartment =
+                profile.getDepartment() == null
+                        ? "missing"
+                        : profile.getDepartment();
+        String allowedDepartments =
+                job.getAllowedDepartments() == null
+                        ? "none"
+                        : String.join(
+                                ", ",
+                                job.getAllowedDepartments()
+                        );
+        reasons.add(
+                "Department " + profileDepartment
+                        + " is not in allowed departments: "
+                        + allowedDepartments
+        );
     }
 
     // 5. Check required skills
@@ -142,16 +173,17 @@ private List<String> getEligibilityReasons(
             .map(String::toLowerCase)
             .collect(Collectors.toSet());
 
-    Set<String> missingSkills = requiredSkills.stream()
+    Set<String> matchedSkills = requiredSkills.stream()
             .filter(Objects::nonNull)
-            .filter(skill ->
-                    !normalizedStudentSkills.contains(
-                            skill.trim().toLowerCase()))
+            .filter(skill -> normalizedStudentSkills.contains(
+                    skill.trim().toLowerCase()))
             .collect(Collectors.toSet());
 
-    if (!missingSkills.isEmpty()) {
-        reasons.add("Missing required skills: "
-                + String.join(", ", missingSkills));
+    if (!requiredSkills.isEmpty() && matchedSkills.isEmpty()) {
+        reasons.add(
+                "No required skills matched. Required skills: "
+                        + String.join(", ", requiredSkills)
+        );
     }
 
     return reasons;

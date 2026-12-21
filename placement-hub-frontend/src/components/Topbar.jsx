@@ -1,4 +1,5 @@
 
+import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Bell, LogOut } from "lucide-react";
 import { useAuth } from "../auth/AuthContext";
@@ -6,6 +7,7 @@ import { useAuth } from "../auth/AuthContext";
 function Topbar({ currentPage }) {
   const navigate = useNavigate();
   const { logout } = useAuth();
+  const [logoutConfirmationOpen, setLogoutConfirmationOpen] = useState(false);
 
   function handleLogout() {
     logout();
@@ -30,11 +32,46 @@ function Topbar({ currentPage }) {
         <button
           className="icon-button"
           aria-label="Sign out"
-          onClick={handleLogout}
+          onClick={() => setLogoutConfirmationOpen(true)}
         >
           <LogOut size={18} />
         </button>
       </div>
+
+      {logoutConfirmationOpen && (
+        <div
+          className="logout-confirm-overlay"
+          role="presentation"
+          onClick={() => setLogoutConfirmationOpen(false)}
+        >
+          <section
+            className="logout-confirm-dialog"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="logout-confirm-title"
+            onClick={(event) => event.stopPropagation()}
+          >
+            <h2 id="logout-confirm-title">Log out of your account?</h2>
+            <p>Do you want to log out of your account?</p>
+            <div className="logout-confirm-actions">
+              <button
+                type="button"
+                className="profile-button profile-button-secondary"
+                onClick={() => setLogoutConfirmationOpen(false)}
+              >
+                No
+              </button>
+              <button
+                type="button"
+                className="profile-button"
+                onClick={handleLogout}
+              >
+                Yes
+              </button>
+            </div>
+          </section>
+        </div>
+      )}
     </header>
   );
 }

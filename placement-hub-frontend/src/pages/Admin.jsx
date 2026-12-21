@@ -523,7 +523,21 @@ function Admin() {
                 !companiesError &&
                 companies.length > 0 &&
                 !createCompanyOpen && (
-                  <form className="profile-form" onSubmit={createJob}>
+                  <>
+                    <div className="admin-company-action">
+                      <p>
+                        Creating a job for a different company?
+                      </p>
+                      <button
+                        type="button"
+                        className="profile-button profile-button-secondary"
+                        onClick={() => setCreateCompanyOpen(true)}
+                      >
+                        <Plus size={15} />
+                        Create company
+                      </button>
+                    </div>
+                    <form className="profile-form" onSubmit={createJob}>
                     <div className="profile-form-grid">
                       <label className="profile-field profile-field-wide">
                         <span>Company</span>
@@ -643,7 +657,8 @@ function Admin() {
                         {creatingJob ? "Creating..." : "Create job"}
                       </button>
                     </div>
-                  </form>
+                    </form>
+                  </>
                 )}
             </section>
           )}

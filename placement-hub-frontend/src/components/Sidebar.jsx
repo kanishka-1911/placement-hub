@@ -21,6 +21,7 @@ const studentNavigation = [
 function Sidebar() {
   const { name, role } = useAuth();
   const homePath = role === "ADMIN" ? "/admin" : "/dashboard";
+  const accountPath = role === "ADMIN" ? "/admin" : "/profile";
   const navigation =
     role === "ADMIN"
       ? [{ label: "Admin overview", path: "/admin", icon: Shield }]
@@ -62,14 +63,22 @@ function Sidebar() {
           </div>
         </div>
 
-        <div className="user-mini">
+        <NavLink
+          to={accountPath}
+          className="user-mini"
+          aria-label={
+            role === "ADMIN"
+              ? "Open admin workspace"
+              : "Open my profile"
+          }
+        >
           <div className="avatar">{initials}</div>
           <div className="user-details">
             <strong>{name}</strong>
             <span>{role === "ADMIN" ? "Administrator" : "Student account"}</span>
           </div>
           <ArrowUpRight size={16} />
-        </div>
+        </NavLink>
       </div>
     </aside>
   );
