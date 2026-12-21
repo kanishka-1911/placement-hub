@@ -9,6 +9,7 @@ import {
   Shield,
 } from "lucide-react";
 import { useAuth } from "../auth/AuthContext";
+import BrandLogo from "./BrandLogo";
 
 const studentNavigation = [
   { label: "Overview", path: "/dashboard", icon: LayoutDashboard },
@@ -18,18 +19,18 @@ const studentNavigation = [
 ];
 
 function Sidebar() {
-  const { email, role } = useAuth();
+  const { name, role } = useAuth();
   const homePath = role === "ADMIN" ? "/admin" : "/dashboard";
   const navigation =
     role === "ADMIN"
       ? [{ label: "Admin overview", path: "/admin", icon: Shield }]
       : studentNavigation;
-  const initials = email?.slice(0, 2).toUpperCase() || "PH";
+  const initials = name?.slice(0, 2).toUpperCase() || "PH";
 
   return (
     <aside className="sidebar">
       <NavLink to={homePath} className="brand">
-        <span className="brand-mark">p.</span>
+        <BrandLogo className="brand-mark" />
         <span>
           placement<span className="brand-light">hub</span>
         </span>
@@ -64,7 +65,7 @@ function Sidebar() {
         <div className="user-mini">
           <div className="avatar">{initials}</div>
           <div className="user-details">
-            <strong>{email}</strong>
+            <strong>{name}</strong>
             <span>{role === "ADMIN" ? "Administrator" : "Student account"}</span>
           </div>
           <ArrowUpRight size={16} />

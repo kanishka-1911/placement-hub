@@ -3,6 +3,7 @@ import { Link, useLocation, useNavigate } from "react-router-dom";
 import { ArrowRight, BriefcaseBusiness } from "lucide-react";
 import api from "../api/client";
 import { useAuth } from "../auth/AuthContext";
+import BrandLogo from "../components/BrandLogo";
 
 function getEmailFromToken(token) {
   const payloadPart = token.split(".")[1];
@@ -48,6 +49,23 @@ async function getRole(token, email) {
   }
 }
 
+async function getDisplayName(role, token, email) {
+  if (role === "ADMIN") return "Administrator";
+
+  try {
+    const response = await api.get("/student/profile", {
+      headers: { Authorization: `Bearer ${token}` },
+    });
+    const profileName = response.data?.fullName?.trim();
+    return profileName || email.split("@")[0];
+  } catch (error) {
+    if (error.response?.status === 500) {
+      return email.split("@")[0];
+    }
+    throw error;
+  }
+}
+
 function Login() {
   const navigate = useNavigate();
   const location = useLocation();
@@ -87,11 +105,13 @@ function Login() {
 
       const email = getEmailFromToken(token);
       const role = await getRole(token, email);
+      const name = await getDisplayName(role, token, email);
 
       login({
         token,
         email,
         role,
+        name,
       });
 
       navigate(
@@ -117,7 +137,7 @@ function Login() {
     <main className="auth-page">
       <section className="auth-brand-panel">
         <Link to="/login" className="auth-brand">
-          <span className="auth-brand-mark">p.</span>
+          <BrandLogo className="auth-brand-mark" />
           placement<span>hub</span>
         </Link>
 
@@ -143,7 +163,7 @@ function Login() {
       <section className="auth-form-panel">
         <div className="auth-form-wrap">
           <div className="auth-mobile-brand">
-            <span className="auth-brand-mark">p.</span>
+            <BrandLogo className="auth-brand-mark" />
             placementhub
           </div>
 

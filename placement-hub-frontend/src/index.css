@@ -58,14 +58,12 @@ button:focus-visible, input:focus-visible, select:focus-visible {
 }
 
 .brand-mark {
-  display: grid;
-  place-items: center;
-  width: 32px;
+  display: block;
+  width: 62px;
   height: 32px;
-  border-radius: 9px;
-  background: var(--accent);
-  color: white;
-  font-size: 22px;
+  border-radius: 6px;
+  object-fit: contain;
+  object-position: center;
 }
 
 .brand-light { color: #a1a1aa; }
@@ -506,14 +504,12 @@ h1 { margin: 0; font-size: clamp(25px, 2.4vw, 32px); font-weight: 700; }
 }
 
 .auth-brand-mark {
-  display: grid;
-  place-items: center;
-  width: 34px;
+  display: block;
+  width: 66px;
   height: 34px;
-  border-radius: 9px;
-  background: #6366f1;
-  color: #fff;
-  font-size: 22px;
+  border-radius: 6px;
+  object-fit: contain;
+  object-position: center;
 }
 
 .auth-brand-content {

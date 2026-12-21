@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { ArrowRight } from "lucide-react";
 import api from "../api/client";
+import BrandLogo from "../components/BrandLogo";
 
 function Register() {
   const navigate = useNavigate();
@@ -55,7 +56,7 @@ function Register() {
     <main className="auth-page">
       <section className="auth-brand-panel">
         <Link to="/login" className="auth-brand">
-          <span className="auth-brand-mark">p.</span>
+          <BrandLogo className="auth-brand-mark" />
           placement<span>hub</span>
         </Link>
 
@@ -76,7 +77,7 @@ function Register() {
       <section className="auth-form-panel">
         <div className="auth-form-wrap">
           <div className="auth-mobile-brand">
-            <span className="auth-brand-mark">p.</span>
+            <BrandLogo className="auth-brand-mark" />
             placementhub
           </div>
 

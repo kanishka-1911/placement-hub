@@ -4,6 +4,7 @@ import com.placementhub.placementhub.dto.LoginRequest;
 import com.placementhub.placementhub.dto.LoginResponse;
 import com.placementhub.placementhub.dto.RegisterRequest;
 import com.placementhub.placementhub.entity.User;
+import com.placementhub.placementhub.exception.BusinessException;
 import com.placementhub.placementhub.repository.UserRepository;
 import com.placementhub.placementhub.security.JwtService;
 import org.springframework.security.authentication.AuthenticationManager;
@@ -38,7 +39,7 @@ public class AuthService {
     public void register(RegisterRequest request) {
 
         if (userRepository.findByEmail(request.getEmail()).isPresent()) {
-            throw new RuntimeException("Email already registered");
+            throw new BusinessException("Email already registered");
         }
 
         User user = new User();

@@ -9,6 +9,7 @@ import {
   X,
 } from "lucide-react";
 import api from "../api/client";
+import { useAuth } from "../auth/AuthContext";
 import Sidebar from "../components/Sidebar";
 import Topbar from "../components/Topbar";
 
@@ -69,6 +70,7 @@ function getErrorMessage(error, action) {
 }
 
 function Profile() {
+  const { updateName } = useAuth();
   const [profile, setProfile] = useState(null);
   const [form, setForm] = useState(EMPTY_FORM);
   const [loading, setLoading] = useState(true);
@@ -105,10 +107,11 @@ function Profile() {
 
     setProfile(result.profile);
     setForm(profileToForm(result.profile));
+    updateName(result.profile.fullName);
     setIsEditing(false);
     setIsCreating(false);
     setLoadError("");
-  }, []);
+  }, [updateName]);
 
   useEffect(() => {
     let active = true;
@@ -199,6 +202,7 @@ function Profile() {
 
       setProfile(response.data);
       setForm(profileToForm(response.data));
+      updateName(response.data.fullName);
       setIsCreating(false);
       setIsEditing(false);
       setSuccessMessage(

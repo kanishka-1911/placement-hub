@@ -1,4 +1,11 @@
-import { createContext, useContext, useEffect, useState } from "react";
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useState,
+} from "react";
+import api from "../api/client";
 
 const AuthContext = createContext(null);
 
@@ -6,18 +13,21 @@ const EMPTY_SESSION = {
   token: null,
   role: null,
   email: null,
+  name: null,
 };
 
 function clearStoredSession() {
   localStorage.removeItem("token");
   localStorage.removeItem("role");
   localStorage.removeItem("email");
+  localStorage.removeItem("name");
 }
 
 function readStoredSession() {
   const token = localStorage.getItem("token");
   const role = localStorage.getItem("role");
   const email = localStorage.getItem("email");
+  const name = localStorage.getItem("name");
 
   if (!token || !["STUDENT", "ADMIN"].includes(role) || !email) {
     clearStoredSession();
@@ -39,7 +49,7 @@ function readStoredSession() {
       return EMPTY_SESSION;
     }
 
-    return { token, role, email };
+    return { token, role, email, name };
   } catch {
     clearStoredSession();
     return EMPTY_SESSION;
@@ -53,13 +63,26 @@ export function AuthProvider({ children }) {
     localStorage.setItem("token", authData.token);
     localStorage.setItem("role", authData.role);
     localStorage.setItem("email", authData.email);
+    localStorage.setItem("name", authData.name);
 
     setSession({
       token: authData.token,
       role: authData.role,
       email: authData.email,
+      name: authData.name,
     });
   }
+
+  const updateName = useCallback((name) => {
+    const displayName = name?.trim();
+    if (!displayName) return;
+
+    localStorage.setItem("name", displayName);
+    setSession((current) => ({
+      ...current,
+      name: displayName,
+    }));
+  }, []);
 
   function logout() {
     clearStoredSession();
@@ -77,13 +100,47 @@ export function AuthProvider({ children }) {
       window.removeEventListener("auth:session-expired", handleSessionExpired);
   }, []);
 
+  useEffect(() => {
+    if (
+      !session.token ||
+      session.role !== "STUDENT" ||
+      !session.email
+    ) {
+      return;
+    }
+
+    let active = true;
+
+    api
+      .get("/student/profile")
+      .then((response) => {
+        if (!active) return;
+
+        const profileName = response.data?.fullName?.trim();
+        updateName(profileName || session.email.split("@")[0]);
+      })
+      .catch((error) => {
+        if (!active || error.response?.status !== 500) return;
+
+        updateName(session.email.split("@")[0]);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [session.email, session.role, session.token, updateName]);
+
   return (
     <AuthContext.Provider
       value={{
         ...session,
+        name:
+          session.name ||
+          (session.email ? session.email.split("@")[0] : null),
         isAuthenticated: Boolean(session.token),
         login,
         logout,
+        updateName,
       }}
     >
       {children}
